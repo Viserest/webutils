@@ -1,16 +1,17 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "es2015",
+    "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022"],
-    "types": ["@cloudflare/workers-types"],
     "strict": true,
     "skipLibCheck": true,
     "declaration": true,
     "verbatimModuleSyntax": true,
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
     "rootDir": "./src",
     "outDir": "./dist",
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.browser.ts", "node_modules", "dist"],
 }

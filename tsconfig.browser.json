@@ -1,16 +1,14 @@
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "target": "ES6",
-    "module": "ESNext",
-    "strict": true,
-    "moduleResolution": "node",
-    "esModuleInterop": true,
     "skipLibCheck": true,
     "declaration": false,
-    "sourceMap": true,
+    "sourceMap": false,
     "types": ["@types/web"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "rootDir": "./src",
-    "outDir": "./dist/browser"
+    "outDir": "./dist",
   },
-  "include": ["src/**/*.browser.ts"]
+  "include": ["src/**/*.browser.ts"],
+  "exclude": ["node_modules", "dist"],
 }

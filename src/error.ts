@@ -20,6 +20,7 @@ export function messageFor(status: number): string {
   return messages[status] ?? (status >= 500 ? "Internal server error" : "Request failed");
 }
 
+// TODO: Currently this cache isn't implemented.
 // Responses produced by errorPage, so `finally` doesn't render them twice
 export const rendered = new WeakSet<Response>();
 
@@ -52,7 +53,7 @@ export function errorPage(status: number, request: Request): Response {
 	),
 		{
 			status,
-			headers: {
+			"headers": {
 				"cache-control": "no-store",
 			},
 		},

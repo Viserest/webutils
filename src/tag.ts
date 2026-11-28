@@ -1,6 +1,4 @@
 
-import { Uuid } from "./uuid";
-
 export type Node = Element | string | number;
 
 export class Element {
@@ -71,7 +69,7 @@ export class Element {
  * @param name Element tag name
  * @param attributes Key/Value pairs for attributes
  * @param children List of children
- * @returns
+ * @returns Element created
  */
 export function tag(name: string, attributes?: Record<string, string>, ...children: Node[]): Element {
 	let result = new Element(name);
@@ -85,15 +83,15 @@ export function tag(name: string, attributes?: Record<string, string>, ...childr
  * is called on each item to produce the row as an Element.
  *
  * @param thead Array of element for the column names
- * @param table Array of items the table is built on
  * @param callback Each item's row in the table
+ * @param table Array of items the table is built on
  * @returns Table HTML Element
  */
-export function table<T>(thead: Element[], table: T[], callback: (value: T) => Element): Element {
+export function table<T>(thead: Element[], callback: (value: T) => Element, items: T[]): Element {
 	return tag("table", {},
 		tag("thead", {}, ...thead),
-		tag("thead", {},
-			...table.map((a) => callback(a)),
+		tag("tbody", {},
+			...items.map((a) => callback(a)),
 		),
 	);
 }

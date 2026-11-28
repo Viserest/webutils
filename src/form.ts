@@ -26,6 +26,7 @@ export type FormElementSpecial =
 export interface FormOption {
   href: string,
   method: FormMethod,
+  script_src: string,
   submit?: FormElementSpecial,
   message?: FormElementSpecial,
 }
@@ -56,11 +57,42 @@ export function form(options: FormOption, ...children: Node[]): Element {
   place("bottom", idMessage, options.message);
 
   result.childrenAppend(tag("script", {
-    "src": "",
+    "src": options.script_src,
     "data-form_id": idForm,
     "data-message_id": idMessage,
   }));
   return result;
+}
+
+// TODO: Webutils- This should convert from string to Result<Uuid> to Uuid
+// TODO: Webutils- Add a function call for the errored return.
+/**  Runs the functions in order on the provided input. True = continue, False = exit from error, Any = Override the type and value. */
+export type Step = (i: string) => Result<any, (err: string) => Response>;
+/**  Collection of fields and their steps. */
+export type Fields = Record<string, Step[]>;
+
+/**  Optional fields are declared with a "?" suffix on the key: "username?": ... */
+type OptionalKeys<F> = { [K in keyof F]: K extends `${string}?` ? K : never }[keyof F];
+/**  Required fields are everything thats not optional. */
+type RequiredKeys<F> = Exclude<keyof F, OptionalKeys<F>>;
+/**  Remove the optional question mark. */
+type StripQ<K> = K extends `${infer N}?` ? N : K;
+/**  Combines required and optional fields. */
+type FormValue<F> =
+  { [K in RequiredKeys<F> & string]: string } &
+  { [K in OptionalKeys<F> & string as StripQ<K> & string]?: string; };
+
+export interface FormResult<F extends Fields> {
+	href: string;
+	method: FormMethod;
+	fields: F,
+
+	/** Frontend: HTML form for this operation. */
+	render(script_src: string, overrides: { href?: string; method?: FormMethod }, ...children: Element[]): Element;
+	/** Backend: validate an already-parsed body. */
+	parseBody(body: unknown): Result<FormValue<F>>;
+	/** Backend: read JSON from the request, then validate. */
+	parseRequest(req: Request): Promise<Result<FormValue<F>>>;
 }
 
 /**
@@ -86,35 +118,6 @@ export function form(options: FormOption, ...children: Node[]): Element {
  * });
  * ```
  */
-
-/**
- * A step is a string (replaces the current input), a boolean (true = continue,
- * false = error), or a thunk receiving the *current* input and returning either.
- */
-export type Step = (i: string) => boolean | any;
-export type Fields = Record<string, Step[]>;
-
-// Optional fields are declared with a "?" suffix on the key: "username?": ...
-type OptionalKeys<F> = { [K in keyof F]: K extends `${string}?` ? K : never }[keyof F];
-type RequiredKeys<F> = Exclude<keyof F, OptionalKeys<F>>;
-type StripQ<K> = K extends `${infer N}?` ? N : K;
-type FormValue<F> =
-  { [K in RequiredKeys<F> & string]: string } &
-  { [K in OptionalKeys<F> & string as StripQ<K> & string]?: string; };
-
-export interface FormResult<F extends Fields> {
-	href: string;
-	method: FormMethod;
-	fields: F,
-
-	/** Frontend: HTML form for this operation. */
-	render(overrides: { href?: string; method?: FormMethod }, ...children: Element[]): Element;
-	/** Backend: validate an already-parsed body. */
-	parseBody(body: unknown): Result<FormValue<F>>;
-	/** Backend: read JSON from the request, then validate. */
-	parseRequest(req: Request): Promise<Result<FormValue<F>>>;
-}
-
 export function defineForm<const F extends Fields>(def: {
 	href: string;
 	method: FormMethod;
@@ -128,10 +131,12 @@ export function defineForm<const F extends Fields>(def: {
   });
 
 	/** Frontend: Render a form using tag.form() */
-	function render(
+  function render(
+    script_src: string,
     overrides: { href?: string; method?: FormMethod },
     ...children: Element[]
   ): Element {
+    // TODO: Missing input names should throw a compiler error.
     const collectNames = (els: Element[], out = new Set<string>()): Set<string> => {
       for (const el of els) {
         if (el.attributes.name !== undefined) out.add(el.attributes.name);
@@ -149,6 +154,7 @@ export function defineForm<const F extends Fields>(def: {
     return form({
       href: overrides.href ?? href,
       method: overrides.method ?? method,
+      script_src,
     }, ...children);
   }
 
@@ -179,14 +185,14 @@ export function defineForm<const F extends Fields>(def: {
         const r = fn[k](current);
         // True or void: continue
         // False: error
-        if (r === false) {
+        if (!r.ok) {
 	        errors += name + " validation failed at step " + (k + 1);
 	        failed = true;
 	        break;
         }
         // Anything else: Use for next step
-        else if (r !== true && r !== undefined) {
-	        current = r;
+        else if (r.ok && r.value !== null) {
+	        current = r.value;
         }
       }
       if (!failed) value[name] = current;

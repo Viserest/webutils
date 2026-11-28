@@ -1,12 +1,13 @@
 {
   "name": "webutils",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "type": "module",
   "files": [
     "dist"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
+    "test": "vitest run",
     "prepack": "npm run build",
     "prepare": "npm run build",
     "watch": "tsc -p tsconfig.browser.json --watch",
@@ -47,6 +48,7 @@
     "@types/web": "^0.0.360",
     "drizzle-orm": "^0.45.4",
     "itty-router": "^5.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

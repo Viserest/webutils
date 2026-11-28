@@ -22,8 +22,11 @@
       },
     });
 
+    // TODO: Handle the extra response payloads. Like is_error, message, payload, status, etc.
     const data_rx = await res.json() as Record<string, string>;
-		console.log(data_rx);
+    if (data_rx.message) {
+      messageElement.textContent = data_rx.message;
+		}
 		if (data_rx.location) {
 			window.location.href = data_rx.location;
 		}

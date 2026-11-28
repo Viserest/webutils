@@ -10,8 +10,8 @@
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types"],
     "rootDir": "./src",
-    "outDir": "./dist",
+    "outDir": "./dist/node",
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.browser.ts", "node_modules", "dist"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.browser.ts"],
 }

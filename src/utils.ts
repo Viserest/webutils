@@ -100,6 +100,7 @@ export function isHtml(res: Response): boolean {
 
 /** Return a JSON response */
 export function json(v: unknown, init?: ResponseInit): Response {
+  // TODO: Handle errors in json stringify
   const a = JSON.stringify(v);
   return new Response(a, {
     ...init,

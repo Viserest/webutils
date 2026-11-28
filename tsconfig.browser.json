@@ -4,11 +4,10 @@
     "skipLibCheck": true,
     "declaration": false,
     "sourceMap": false,
-    "types": ["@types/web"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["@types/web"],
     "rootDir": "./src",
-    "outDir": "./dist",
+    "outDir": "./dist/browser",
   },
   "include": ["src/**/*.browser.ts"],
-  "exclude": ["node_modules", "dist"],
 }

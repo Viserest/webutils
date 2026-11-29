@@ -1,5 +1,5 @@
 # Test browser's form function.
 
 - STATUS: OPEN
-- PRIORITY: 100
+- PRIORITY: 30
 - TAGS: test,browser,form

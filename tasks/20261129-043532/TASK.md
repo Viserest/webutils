@@ -1,7 +1,7 @@
 # Add more uuid variants.
 
 - STATUS: OPEN
-- PRIORITY: 100
+- PRIORITY: 80
 - TAGS: upgrade,uuid
 
 Version 1: Clock and Node handling

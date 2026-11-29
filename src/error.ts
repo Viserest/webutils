@@ -62,3 +62,48 @@ export function errorPage(status: number, request: Request): Response {
 	rendered.add(res);
 	return res;
 }
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  describe("Helper functions", () => {
+    it("messageFor function", () => {
+      // Provided
+      assert.equal(messageFor(400), "Bad Request");
+      assert.equal(messageFor(401), "Unauthorized");
+      assert.equal(messageFor(403), "Forbidden");
+      assert.equal(messageFor(404), "Not Found");
+      assert.equal(messageFor(405), "Method Not Allowed");
+      assert.equal(messageFor(409), "Conflict");
+      assert.equal(messageFor(413), "Payload Too Large");
+      assert.equal(messageFor(429), "Too Many Requests");
+      assert.equal(messageFor(500), "Internal Server Error");
+      assert.equal(messageFor(502), "Bad Gateway");
+      assert.equal(messageFor(503), "Service Unavailable");
+
+      // Not provided
+      assert.equal(messageFor(100), "Request failed");
+      assert.equal(messageFor(999), "Internal server error");
+    });
+
+    // TODO: Test cached renders of error page. Waiting on cached renders to be cached.
+    it("cached renders", () => {
+      ;
+    });
+  });
+
+  describe("error page", () => {
+    it("error page", async () => {
+      const a = errorPage(200, new Request("https://www.example.com/help"));
+      const b = await a.text();
+
+      assert.equal(a.status, 200);
+      assert.isTrue(b.includes("<title>200 Request failed</title>"));
+      assert.isTrue(b.includes("<p class=\"code\">200</p>"));
+      assert.isTrue(b.includes("<p>Request failed</p>"));
+      assert.isTrue(b.includes("<p class=\"url\">https://www.example.com/help</p>"));
+      assert.isTrue(a.headers.get("cache-control")?.includes("no-store"));
+    });
+  });
+}

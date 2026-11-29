@@ -1,6 +1,6 @@
-/// <reference types="@types/web" />
+/// <reference types="vitest/importMeta" />
 
-(function () {
+(() => {
   // Get dataset and ids
   const dataset = document.currentScript?.dataset;
   if (!dataset || !dataset.form_id || !dataset.message_id) return;
@@ -32,3 +32,19 @@
 		}
   });
 })();
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  // TODO: Test form function.
+  //   1. Setup page for form.
+  //   2. Run this injected javascript.
+  //   3. Simulate form input then submit.
+  //   4. Setup listening location for formElement.action/.method.
+  describe("", () => {
+    it("", () => {
+      ;
+    });
+  });
+}

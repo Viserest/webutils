@@ -5,6 +5,9 @@ import { Err, Ok, type Result } from "./result";
 export class Uuid {
   public readonly value: Uint8Array<ArrayBuffer>;
 
+  public static readonly NIL = new Uuid(new Uint8Array(16));
+  public static readonly MAX = new Uuid(new Uint8Array(16).fill(0xff));
+
   /** Value MUST be 16 bytes long because this function doesn't check length. */
   private constructor(value: Uint8Array) {
     this.value = new Uint8Array(value);
@@ -79,4 +82,52 @@ export class Uuid {
 	public toHex(): string {
 		return Array.from(this.value, b => b.toString(16).padStart(2, "0")).join("");
   }
+}
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  describe("Premade", () => {
+    it("Binary or Stringify", () => {
+      assert.deepEqual(Uuid.NIL.toBytes(),  new Uint8Array(16).fill(0x00));
+      assert.equal(Uuid.NIL.toHex(),        "00000000000000000000000000000000");
+      assert.equal(Uuid.NIL.toString(),     "00000000-0000-0000-0000-000000000000");
+
+      assert.deepEqual(Uuid.MAX.toBytes(),  new Uint8Array(16).fill(0xff));
+      assert.equal(Uuid.MAX.toHex(),        "ffffffffffffffffffffffffffffffff");
+      assert.equal(Uuid.MAX.toString(),     "ffffffff-ffff-ffff-ffff-ffffffffffff");
+    });
+
+    it("Parse", () => {
+      const a = Uuid.fromBytes(new Uint8Array(16));
+      assert.isTrue(a.d.ok);
+      assert.deepEqual(a.d.value, Uuid.NIL);
+      const b = Uuid.fromHex("00000000000000000000000000000000");
+      assert.isTrue(b.d.ok);
+      assert.deepEqual(b.d.value, Uuid.NIL);
+      const c = Uuid.fromString("00000000-0000-0000-0000-000000000000");
+      assert.isTrue(c.d.ok);
+      assert.deepEqual(c.d.value, Uuid.NIL);
+
+      const d = Uuid.fromBytes(new Uint8Array(16).fill(0xff));
+      assert.isTrue(d.d.ok);
+      assert.deepEqual(d.d.value, Uuid.MAX);
+      const e = Uuid.fromHex("ffffffffffffffffffffffffffffffff");
+      assert.isTrue(e.d.ok);
+      assert.deepEqual(e.d.value, Uuid.MAX);
+      const f = Uuid.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+      assert.isTrue(f.d.ok);
+      assert.deepEqual(f.d.value, Uuid.MAX);
+    });
+  });
+
+  describe("Version creation", () => {
+    it("Version 4", () => {
+      const a = Uuid.randomv4();
+      assert.equal(a.toBytes().length,   16);
+      assert.equal(a.toHex().length,     32);
+      assert.equal(a.toString().length,  36);
+    });
+  });
 }

@@ -87,3 +87,60 @@ export function needsRehash(stored: string): boolean {
 	const parts = stored.split("$");
 	return parts[0] !== "pbkdf2-sha256" || Number(parts[1]) < PBKDF2_ITERATIONS;
 }
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  describe("toBase64Url / fromBase64Url", () => {
+    it("round-trips empty bytes", () => {
+      const bytes = new Uint8Array();
+      assert.deepEqual(fromBase64Url(toBase64Url(bytes)), bytes);
+    });
+
+    it("round-trips bytes containing zero and high-bit values", () => {
+      const bytes = new Uint8Array([0, 1, 127, 128, 255]);
+      assert.deepEqual(fromBase64Url(toBase64Url(bytes)), bytes);
+    });
+
+    it("produces URL-safe Base64 without padding", () => {
+      const encoded = toBase64Url(new Uint8Array([251, 255]));
+      assert.match(encoded, /^[A-Za-z0-9_-]*$/);
+    });
+  });
+
+  describe("hashPassword / verifyPassword", () => {
+    it("hashes a password that can be verified", async () => {
+      const password = "correct horse battery staple";
+      const stored = await hashPassword(password);
+
+      assert.isString(stored);
+      assert.isNotEmpty(stored);
+      assert.isTrue(await verifyPassword(password, stored));
+    });
+
+    it("does not verify a different password", async () => {
+      const stored = await hashPassword("correct horse battery staple");
+
+      assert.isFalse(await verifyPassword("different password", stored));
+    });
+
+    it("uses a distinct stored hash for separately hashed passwords", async () => {
+      const first = await hashPassword("same password");
+      const second = await hashPassword("same password");
+
+      // This assumes hashPassword uses a fresh salt for each hash.
+      assert.notEqual(first, second);
+      assert.isTrue(await verifyPassword("same password", first));
+      assert.isTrue(await verifyPassword("same password", second));
+    });
+  });
+
+  describe("needsRehash", () => {
+    it("does not request rehashing for a hash produced by the current implementation", async () => {
+      const stored = await hashPassword("password");
+
+      assert.isFalse(needsRehash(stored));
+    });
+  });
+}

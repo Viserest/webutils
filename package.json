@@ -1,17 +1,19 @@
 {
   "name": "webutils",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json",
-    "test": "vitest run",
+    "build": "sh -c \"./build.sh\"",
     "prepack": "npm run build",
     "prepare": "npm run build",
+    "test": "vitest run",
     "watch": "tsc -p tsconfig.browser.json --watch",
-    "clean": "rm -rf node_modules/ dist/"
+    "clean:modules": "rm -rf ./node_modules/ ./dist/",
+    "clean:dist": "rm -rf ./dist/",
+    "clean": "npm run clean:dist"
   },
   "exports": {
     ".": {
@@ -33,21 +35,24 @@
     "itty-router": "^5.0.0"
   },
   "peerDependenciesMeta": {
-    "itty-router": {
+    "@cloudflare/workers-types": {
       "optional": true
     },
     "drizzle-orm": {
       "optional": true
     },
-    "@cloudflare/workers-types": {
+    "itty-router": {
       "optional": true
     }
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261026.1",
-    "@types/web": "^0.0.360",
+    "@types/sinon": "^22.0.2",
     "drizzle-orm": "^0.45.4",
     "itty-router": "^5.0.0",
+    "jsdom": "^31.0.1",
+    "sinon": "^22.1.0",
+    "terser": "^5.51.4",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

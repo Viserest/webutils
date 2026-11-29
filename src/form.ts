@@ -1,5 +1,5 @@
 
-import { Element, tag, type Node } from "./tag";
+import { type Element, type Node, tag } from "./tag";
 import { type Result, Err, Ok } from "./result";
 import { Uuid } from "./uuid";
 
@@ -64,10 +64,13 @@ export function form(options: FormOption, ...children: Node[]): Element {
   return result;
 }
 
-// TODO: Webutils- This should convert from string to Result<Uuid> to Uuid
-// TODO: Webutils- Add a function call for the errored return.
-/**  Runs the functions in order on the provided input. True = continue, False = exit from error, Any = Override the type and value. */
-export type Step = (i: string) => Result<any, (err: string) => Response>;
+// TODO: This should convert from string to Result<Uuid> to Uuid
+// TODO: Add a function call for the errored return.
+/**
+ * Runs the functions in order on the provided input. \
+ * True = continue, False = exit from error, Any = Override the type and value.
+ */
+export type Step = (i: string) => Result<any, Response>;
 /**  Collection of fields and their steps. */
 export type Fields = Record<string, Step[]>;
 
@@ -185,14 +188,14 @@ export function defineForm<const F extends Fields>(def: {
         const r = fn[k](current);
         // True or void: continue
         // False: error
-        if (!r.ok) {
+        if (!r.d.ok) {
 	        errors += name + " validation failed at step " + (k + 1);
 	        failed = true;
 	        break;
         }
         // Anything else: Use for next step
-        else if (r.ok && r.value !== null) {
-	        current = r.value;
+        else if (r.d.ok && r.d.value !== null) {
+	        current = r.d.value;
         }
       }
       if (!failed) value[name] = current;
@@ -222,4 +225,23 @@ export function defineForm<const F extends Fields>(def: {
     parseBody,
     parseRequest,
   };
+}
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  // TODO: Test form function.
+  describe("", () => {
+    it("", () => {
+      ;
+    });
+  });
+
+  // TODO: Test defineForm function, its render, parseBody, parseRequest functions.
+  describe("", () => {
+    it("", () => {
+      ;
+    });
+  });
 }

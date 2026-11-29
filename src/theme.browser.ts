@@ -1,4 +1,4 @@
-/// <reference types="@types/web" />
+/// <reference types="vitest/importMeta" />
 
 import { Err, Ok, type Result } from "./result";
 
@@ -33,6 +33,7 @@ export enum DefaultTheme {
  * ```
  */
 export class Theme {
+  private static current: ThemeValue;
   private static values: ThemeValue[] = [];
   public static readonly modeButtons: HTMLElement[] = [];
 
@@ -68,6 +69,11 @@ export class Theme {
     return Err("No theme was set");
   }
 
+  /**  Get theme. */
+  public static getTheme(): ThemeValue {
+    return Theme.current;
+  }
+
   /**  Set theme. */
   public static setTheme(theme: ThemeValue): void {
     if (!Theme.isTheme(theme)) {
@@ -78,6 +84,7 @@ export class Theme {
     const next = String(Theme.nextTheme(theme));
     const label = next[0].toUpperCase() + next.slice(1);
 
+    Theme.current = storedTheme;
     window.localStorage.setItem("theme", storedTheme);
     document.documentElement.dataset.theme = storedTheme;
 
@@ -103,16 +110,151 @@ Theme.default();
 // Script for changing theme modes
 (() => {
   const savedTheme = Theme.getFromLS();
-  if (savedTheme.ok) Theme.setTheme(savedTheme.value);
+  if (savedTheme.d.ok) Theme.setTheme(savedTheme.d.value);
 
   const modeChangeE = document.createElement("a");
   modeChangeE.style.cursor = "pointer";
   modeChangeE.style.textDecoration = "underline";
   modeChangeE.addEventListener("click", () => {
     const currentTheme = Theme.getFromHtml();
-    if (currentTheme.ok) Theme.setTheme(Theme.nextTheme(currentTheme.value));
+    if (currentTheme.d.ok) Theme.setTheme(Theme.nextTheme(currentTheme.d.value));
   });
 
   document.currentScript?.parentNode?.appendChild(modeChangeE);
   Theme.modeButtons.push(modeChangeE);
 })();
+
+if (import.meta.vitest) {
+  const { describe, it, beforeEach } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  describe("Default theme type", () => {
+    beforeEach(() => Theme.default());
+
+    it("is theme", () => {
+      // Correct themes
+      assert.isTrue(Theme.isTheme("dark"));
+      assert.isTrue(Theme.isTheme("light"));
+
+      // Incorrect themes
+      assert.isFalse(Theme.isTheme("black"));
+      assert.isFalse(Theme.isTheme("green"));
+      assert.isFalse(Theme.isTheme("light-blue"));
+    });
+
+    it("set theme", () => {
+      Theme.setTheme(DefaultTheme.Dark);
+      assert.equal(Theme.getTheme(), DefaultTheme.Dark);
+
+      Theme.setTheme(DefaultTheme.Light);
+      assert.equal(Theme.getTheme(), DefaultTheme.Light);
+    });
+
+    it("get from local storage", () => {
+      window.localStorage.clear();
+
+      const a = Theme.getFromLS();
+      assert.isFalse(a.d.ok);
+      Theme.setTheme(DefaultTheme.Dark);
+
+      const b = Theme.getFromLS();
+      assert.isTrue(b.d.ok);
+      assert.equal(b.d.value, DefaultTheme.Dark);
+    });
+
+    it("get from root html element", () => {
+      const a = Theme.getFromHtml();
+      assert.isFalse(a.d.ok);
+
+      Theme.setTheme(DefaultTheme.Dark);
+
+      const b = Theme.getFromHtml();
+      assert.isTrue(b.d.ok);
+      assert.equal(b.d.value, DefaultTheme.Dark);
+    });
+
+    it("next theme", () => {
+      // Correct
+      assert.equal(Theme.nextTheme(DefaultTheme.Light), DefaultTheme.Dark);
+      assert.equal(Theme.nextTheme(DefaultTheme.Dark), DefaultTheme.Light);
+
+      // Incorrect
+      assert.notEqual(Theme.nextTheme(DefaultTheme.Light), DefaultTheme.Light);
+      assert.notEqual(Theme.nextTheme(DefaultTheme.Dark), DefaultTheme.Dark);
+    });
+  });
+
+  describe("Custom theme type", () => {
+    enum ThemeTypes {
+      Dark = "dark",
+      Grey = "grey",
+      Blue = "blue",
+      Orange = "orange",
+      Red = "red",
+      Light = "light",
+    }
+
+    beforeEach(() => Theme.new(ThemeTypes));
+
+    it("is theme", () => {
+      // Correct themes
+      assert.isTrue(Theme.isTheme("dark"));
+      assert.isTrue(Theme.isTheme("grey"));
+      assert.isTrue(Theme.isTheme("blue"));
+      assert.isTrue(Theme.isTheme("orange"));
+      assert.isTrue(Theme.isTheme("red"));
+      assert.isTrue(Theme.isTheme("light"));
+
+      // Incorrect themes
+      assert.isFalse(Theme.isTheme("black"));
+      assert.isFalse(Theme.isTheme("green"));
+      assert.isFalse(Theme.isTheme("light-blue"));
+    });
+
+    it("set theme", () => {
+      Theme.setTheme(ThemeTypes.Dark);
+      assert.equal(Theme.getTheme(), ThemeTypes.Dark);
+
+      Theme.setTheme(ThemeTypes.Light);
+      assert.equal(Theme.getTheme(), ThemeTypes.Light);
+    });
+
+    it("get from local storage", () => {
+      window.localStorage.clear();
+
+      const a = Theme.getFromLS();
+      assert.isFalse(a.d.ok);
+      Theme.setTheme(ThemeTypes.Dark);
+
+      const b = Theme.getFromLS();
+      assert.isTrue(b.d.ok);
+      assert.equal(b.d.value, ThemeTypes.Dark);
+    });
+
+    it("get from root html element", () => {
+      const a = Theme.getFromHtml();
+      assert.isFalse(a.d.ok);
+
+      Theme.setTheme(ThemeTypes.Dark);
+
+      const b = Theme.getFromHtml();
+      assert.isTrue(b.d.ok);
+      assert.equal(b.d.value, ThemeTypes.Dark);
+    });
+
+    it("next theme", () => {
+      // Correct next theme
+      assert.equal(Theme.nextTheme(ThemeTypes.Dark), ThemeTypes.Grey);
+      assert.equal(Theme.nextTheme(ThemeTypes.Grey), ThemeTypes.Blue);
+      assert.equal(Theme.nextTheme(ThemeTypes.Blue), ThemeTypes.Orange);
+      assert.equal(Theme.nextTheme(ThemeTypes.Orange), ThemeTypes.Red);
+      assert.equal(Theme.nextTheme(ThemeTypes.Red), ThemeTypes.Light);
+      assert.equal(Theme.nextTheme(ThemeTypes.Light), ThemeTypes.Dark);
+
+      // Incorrect
+      assert.notEqual(Theme.nextTheme(ThemeTypes.Dark), ThemeTypes.Light);
+      assert.notEqual(Theme.nextTheme(ThemeTypes.Blue), ThemeTypes.Red);
+      assert.notEqual(Theme.nextTheme(ThemeTypes.Light), ThemeTypes.Dark);
+    });
+  });
+}

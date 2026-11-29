@@ -6,9 +6,10 @@
 ```
 error.ts
   Error Page
-form.ts/form.browser.ts
+form.ts
   Form Element
   Define Form
+form.browser.ts
   Browser Form
 handler.ts
   Handler
@@ -31,7 +32,8 @@ theme.browser.ts
   Browser Themes
 utils.ts
   nowSecs(): number
-  toInt(v: unknown, fallback: number): number
+  toNumber(v: unknown): Result<number>
+  toNumberFallback(v: unknown, fallback: number): number
   isAsciiOrSpace(v: string): boolean
   isEmail(v: string): boolean
   escape(s: string): string
@@ -49,12 +51,21 @@ uuid.ts
 ## Revision history
 
 ```
-1.0.0 (2026/10/25)  Moved all utility functions here.
-1.0.1 (2026/11/04)  Added html response creation functions. Uuid module now uses Results.
+1.2.0 (2026/11/28)  Updated Result and Option APIs. The typescript type is now hidden behind a javascript class.
+                      Wrote the rest of the tests.
+                      Added in uuid.ts: Uuid.NIL and Uuid.MAX.
+                      Added in utils.ts: toNumber and toNumberFallback.
+1.1.0 (2026/11/28)  Updated theme for browser, it now uses a class with static API. 
+                      Added vitests.
+1.0.4 (2026/11/27)  Updated handler. 
+                      Added browser typescript for themes.
+1.0.3 (2026/11/06)  Updated forms. 
+                      Added browser typescript transpiling. 
+                      Added browser typescript for forms.
 1.0.2 (2026/11/04)  Fixed response headers getting overridden.
-1.0.3 (2026/11/06)  Updated forms. Added browser typescript transpiling. Added browser typescript for forms.
-1.0.4 (2026/11/27)  Updated handler. Added browser typescript for themes.
-1.1.0 (2026/11/28)  Updated theme for browser, it now uses a class with static API. Added vitests.
+1.0.1 (2026/11/04)  Added html response creation functions. 
+                      Uuid module now uses Results.
+1.0.0 (2026/10/25)  Moved all utility functions here.
 ```
 
 ## License

@@ -4,41 +4,10 @@ import * as d from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import type * as s from "drizzle-orm/sqlite-core";
 
-import { nowSecs, parseToObject, reply, toInt } from "./utils";
+import { nowSecs, parseToObject, reply, toNumberFallback } from "./utils";
 import { Uuid } from "./uuid";
 import { defineForm, type Fields, type FormResult } from "./form";
 import { tag } from "./tag";
-
-//
-// Payloads
-//
-
-/** A Drizzle sqliteTable that has an `id` column. */
-type TableWithId = s.SQLiteTable & { id: s.SQLiteColumn };
-
-/** Column keys of a table, e.g. "id" | "name" | "email". */
-type Field<T extends s.SQLiteTable> = keyof T["$inferSelect"] & string;
-
-/** Payload for create: the whole insert model, or only the chosen fields. */
-type CreatePayload<T extends s.SQLiteTable, K extends Field<T> = Field<T>> =
-	Pick<T["$inferInsert"], Extract<K, keyof T["$inferInsert"]>>;
-
-/** Payload for update: same as create, but every field is optional. */
-type UpdatePayload<T extends s.SQLiteTable, K extends Field<T> = Field<T>> =
-	Partial<CreatePayload<T, K>>;
-
-/** Shape returned by read/list: the whole row, or only the chosen fields. */
-type ReadPayload<T extends s.SQLiteTable, K extends Field<T> = Field<T>> =
-	Pick<T["$inferSelect"], K>;
-
-/** What each form's parseBody() produces. */
-interface Payloads<T extends TableWithId> {
-	list: { limit?: string; offset?: string };
-	create: CreatePayload<T>;
-	read: { id: string };
-	update: { id: string } & UpdatePayload<T>;
-	delete: { id: string };
-}
 
 //
 // Handlers
@@ -88,6 +57,12 @@ type ReqOf<Base, B extends readonly any[]> = 0 extends 1 & B ? any : Accum<Base,
 //
 // Options
 //
+
+/** A Drizzle sqliteTable that has an `id` column. */
+type TableWithId = s.SQLiteTable & { id: s.SQLiteColumn };
+
+/** Column keys of a table, e.g. "id" | "name" | "email". */
+type Field<T extends s.SQLiteTable> = keyof T["$inferSelect"] & string;
 
 interface HandlerOption<Base, A extends any[], B extends readonly BeforeHandler<any, A, any>[] = any> {
 	/** Handlers that run before the main handler. Their returned fields are merged into req. */
@@ -237,10 +212,7 @@ export function createHandlers<Base extends IRequest, A extends any[]>(cfg: {
 			);
 
     const idField: Fields = {
-      id: [(i) => {
-        const a = Uuid.fromString(i);
-        return a.ok ? a.value : false;
-      }],
+      id: [(i) => Uuid.fromString(i).mapErr((e) => reply(e, 400))],
     };
 
 		const forms: Record<OpType, FormResult<Fields> | null> = {
@@ -258,8 +230,8 @@ export function createHandlers<Base extends IRequest, A extends any[]>(cfg: {
 				path,
 				chain(opt, async (req, ...args) => {
           const db = cfg.getDb(req, ...args);
-					const limit = Math.min(toInt(req.query?.limit, DEFAULT_LIMIT), MAX_LIMIT);
-					const offset = toInt(req.query?.offset, 0);
+					const limit = Math.min(toNumberFallback(req.query?.limit, DEFAULT_LIMIT), MAX_LIMIT);
+					const offset = toNumberFallback(req.query?.offset, 0);
 
 					const items = await db
 						.select(columnSelect(opt.fields))
@@ -413,17 +385,36 @@ export function createHandlers<Base extends IRequest, A extends any[]>(cfg: {
 			});
 		}
 
-		const renderAll = () =>
+		// TODO: Each render has its own lcrud options but this currently can't handle any options.
+		const renderAll = (script_src: string) =>
 			tag(
 				"div",
 				{},
 				...Object.entries(forms)
 					.filter(([_, f]) => f !== null)
-          .map(([_, f]) => f!.render({})),
+          .map(([_, f]) => f!.render(script_src, {})),
 			);
 
 		return { ...forms, renderAll } as unknown as HandlerResult<T, O>;
 	}
 
 	return { handler, op, chain };
+}
+
+if (import.meta.vitest) {
+  const { describe, it } = import.meta.vitest;
+  const assert: Chai.Assert = import.meta.vitest.assert;
+
+  // TODO: Test createHandlers function and returned functions: handler, op, chain.
+  describe("", () => {
+    it("", () => {
+      ;
+    });
+  });
+  // TODO: Test handler and returned functions: defineForm, renderAll functions.
+  describe("", () => {
+    it("", () => {
+      ;
+    });
+  });
 }

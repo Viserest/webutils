@@ -20,7 +20,7 @@ export function messageFor(status: number): string {
   return messages[status] ?? (status >= 500 ? "Internal server error" : "Request failed");
 }
 
-// TODO: Currently this cache isn't implemented.
+// TASK(20261129-043426): Rendered error page cache.
 // Responses produced by errorPage, so `finally` doesn't render them twice
 export const rendered = new WeakSet<Response>();
 
@@ -87,7 +87,7 @@ if (import.meta.vitest) {
       assert.equal(messageFor(999), "Internal server error");
     });
 
-    // TODO: Test cached renders of error page. Waiting on cached renders to be cached.
+    // TASK(20261129-043444): Test cached renders of error page.
     it("cached renders", () => {
       ;
     });

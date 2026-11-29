@@ -64,8 +64,8 @@ export function form(options: FormOption, ...children: Node[]): Element {
   return result;
 }
 
-// TODO: This should convert from string to Result<Uuid> to Uuid
-// TODO: Add a function call for the errored return.
+// TASK(20261129-043600): Form field function steps follow the type.
+// TASK(20261129-043601): Add a function call for the errored return.
 /**
  * Runs the functions in order on the provided input. \
  * True = continue, False = exit from error, Any = Override the type and value.
@@ -139,7 +139,7 @@ export function defineForm<const F extends Fields>(def: {
     overrides: { href?: string; method?: FormMethod },
     ...children: Element[]
   ): Element {
-    // TODO: Missing input names should throw a compiler error.
+    // TASK(20261129-043602): Missing input names should throw a compiler error.
     const collectNames = (els: Element[], out = new Set<string>()): Set<string> => {
       for (const el of els) {
         if (el.attributes.name !== undefined) out.add(el.attributes.name);
@@ -231,14 +231,14 @@ if (import.meta.vitest) {
   const { describe, it } = import.meta.vitest;
   const assert: Chai.Assert = import.meta.vitest.assert;
 
-  // TODO: Test form function.
+  // TASK(20261129-043604): Test form function.
   describe("", () => {
     it("", () => {
       ;
     });
   });
 
-  // TODO: Test defineForm function, its render, parseBody, parseRequest functions.
+  // TASK(20261129-043605): Test defineForm function.
   describe("", () => {
     it("", () => {
       ;

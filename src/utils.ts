@@ -124,7 +124,7 @@ export function isHtml(res: Response): boolean {
 
 /**  Return a JSON response */
 export function json(v: unknown, init?: ResponseInit): Response {
-  // TODO: Handle errors in json stringify
+  // TASK(20261129-043524): Handle errors in json stringify.
   const a = JSON.stringify(v);
   return new Response(a, {
     ...init,
@@ -168,7 +168,6 @@ export function redirect(
   });
 }
 
-// TODO: Finish utilities tests.
 if (import.meta.vitest) {
   const { describe, it } = import.meta.vitest;
   const assert: Chai.Assert = import.meta.vitest.assert;

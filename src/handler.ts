@@ -385,7 +385,7 @@ export function createHandlers<Base extends IRequest, A extends any[]>(cfg: {
 			});
 		}
 
-		// TODO: Each render has its own lcrud options but this currently can't handle any options.
+		// TASK(20261129-043550): Upgrade handler renderAll function options.
 		const renderAll = (script_src: string) =>
 			tag(
 				"div",
@@ -405,13 +405,13 @@ if (import.meta.vitest) {
   const { describe, it } = import.meta.vitest;
   const assert: Chai.Assert = import.meta.vitest.assert;
 
-  // TODO: Test createHandlers function and returned functions: handler, op, chain.
+  // TASK(20261129-043551): Test createHandlers function.
   describe("", () => {
     it("", () => {
       ;
     });
   });
-  // TODO: Test handler and returned functions: defineForm, renderAll functions.
+  // TASK(20261129-043553): Test handler function.
   describe("", () => {
     it("", () => {
       ;

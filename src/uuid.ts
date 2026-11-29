@@ -1,7 +1,7 @@
 
 import { Err, Ok, type Result } from "./result";
 
-// TODO: Add more uuid variants.
+// TASK(20261129-043532): Add more uuid variants.
 export class Uuid {
   public readonly value: Uint8Array<ArrayBuffer>;
 

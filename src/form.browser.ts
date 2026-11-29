@@ -22,7 +22,7 @@
       },
     });
 
-    // TODO: Handle the extra response payloads. Like is_error, message, payload, status, etc.
+    // TASK(20261129-043614): Handle the reply response payloads.
     const data_rx = await res.json() as Record<string, string>;
     if (data_rx.message) {
       messageElement.textContent = data_rx.message;
@@ -37,7 +37,7 @@ if (import.meta.vitest) {
   const { describe, it } = import.meta.vitest;
   const assert: Chai.Assert = import.meta.vitest.assert;
 
-  // TODO: Test form function.
+  // TASK(20261129-043615): Test browser's form function.
   //   1. Setup page for form.
   //   2. Run this injected javascript.
   //   3. Simulate form input then submit.

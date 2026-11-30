@@ -1,5 +1,5 @@
 # Missing input names should throw a compiler error.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: error,form

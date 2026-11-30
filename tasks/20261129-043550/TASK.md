@@ -1,6 +1,6 @@
 # Upgrade handler renderAll function options.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: upgrade,handler
 

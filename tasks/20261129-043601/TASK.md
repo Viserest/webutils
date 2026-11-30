@@ -1,6 +1,6 @@
 # Add a function call for the errored return.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: type,form
 

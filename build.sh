@@ -22,6 +22,7 @@ while IFS= read -r -d '' file; do
     terser "$file" \
         --compress 'defaults=false,evaluate=true,conditionals=true,dead_code=true' \
         --format beautify \
+        --comments all \
         --output "$file.tmp"
     mv "$file.tmp" "$file"
 done

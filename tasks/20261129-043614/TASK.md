@@ -1,6 +1,6 @@
 # Handle the reply response payloads.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: upgrade,browser,form
 

@@ -1,6 +1,6 @@
 # Form field function steps follow the type.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: type,form
 

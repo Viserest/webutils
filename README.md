@@ -51,6 +51,10 @@ uuid.ts
 ## Revision history
 
 ```
+1.3.0 (2026/11/29)  Updated Element, Form, and Handler APIs.
+                      Element API now has form field name attribute types. So that form field can find missing name attributes.
+                      Form API now has form field name attribute type verification. Form field steps now work.
+                      Handler API now has Element render function for each lcrud.
 1.2.0 (2026/11/28)  Updated Result and Option APIs. The typescript type is now hidden behind a javascript class.
                       Wrote the rest of the tests.
                       Added in uuid.ts: Uuid.NIL and Uuid.MAX.
@@ -68,4 +72,13 @@ uuid.ts
 1.0.0 (2026/10/25)  Moved all utility functions here.
 ```
 
+Versions follow this:
+`[MAJOR.MINOR.PATCH]`
+
+`MAJOR`: Idk.
+`MINOR`: Code interface change.
+`PATCH`: Quick fixes or additions.
+
 ## License
+
+Code is released under GNU General Public License, version 2 unless stated otherwise.

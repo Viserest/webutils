@@ -1,5 +1,5 @@
 # Test form function.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 30
 - TAGS: test,form

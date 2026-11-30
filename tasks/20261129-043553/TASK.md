@@ -1,6 +1,6 @@
 # Test handler function.
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 30
 - TAGS: test,handler
 

@@ -17,16 +17,16 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "types": "./dist/node/index.d.ts",
+      "import": "./dist/node/index.js"
     },
     "./router": {
-      "types": "./dist/router.d.ts",
-      "import": "./dist/router.js"
+      "types": "./dist/node/router.d.ts",
+      "import": "./dist/node/router.js"
     },
     "./handler": {
-      "types": "./dist/handler.d.ts",
-      "import": "./dist/handler.js"
+      "types": "./dist/node/handler.d.ts",
+      "import": "./dist/node/handler.js"
     }
   },
   "peerDependencies": {

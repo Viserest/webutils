@@ -18,10 +18,10 @@ import * as d from "drizzle-orm";
 import { type DrizzleD1Database } from "drizzle-orm/d1";
 import type * as s from "drizzle-orm/sqlite-core";
 
-import { nowSecs, parseToObject, reply, toNumberFallback } from "./utils";
-import { Uuid } from "./uuid";
-import { defineForm, type Fields, type FormMethod, type FormResult } from "./form";
-import { tag, type Element, type Node } from "./element";
+import { nowSecs, parseToObject, reply, toNumberFallback } from "../utils";
+import { Uuid } from "../uuid";
+import { defineForm, type Fields, type FormMethod, type FormResult } from "../form";
+import { tag, type Element, type Node } from "../element";
 
 type BodyFields<C, K extends keyof C & string, All extends boolean> = {
   [P in K as [All] extends [false]

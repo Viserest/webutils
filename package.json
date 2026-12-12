@@ -25,8 +25,8 @@
       "import": "./dist/node/router.js"
     },
     "./handler": {
-      "types": "./dist/node/handler.d.ts",
-      "import": "./dist/node/handler.js"
+      "types": "./dist/node/handler/index.d.ts",
+      "import": "./dist/node/handler/index.js"
     }
   },
   "peerDependencies": {

@@ -15,8 +15,9 @@ handler
   handler.ts
     Handler
   premade.ts
-    createUserTables(): SqliteTable
-    createFileTable(): SqliteTable
+    timestamps()
+    premadeUserSession(): { users: [SqliteTable, Handler], sessions: [SqliteTable, Handler] }
+    premadeFile(): [SqliteTable, Handler]
 password.ts
   Base64 to/from
   Hash Password
@@ -55,6 +56,8 @@ uuid.ts
 ## Revision history
 
 ```
+1.4.0 (2026/12/07)  Updated Form and Handler APIs.
+                      Added premade sqlite tables and handlers.
 1.3.1 (2026/12/04)  Updated handler module by introducing reused sqlite tables as premade functions.
 1.3.0 (2026/11/29)  Updated Element, Form, and Handler APIs.
                       Element API now has form field name attribute types. So that form field can find missing name attributes.

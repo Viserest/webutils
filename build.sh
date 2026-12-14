@@ -6,6 +6,7 @@ set -Eeuo pipefail
 tsc -p tsconfig.json
 tsc -p tsconfig.browser.json
 
+# Remove tests
 find ./dist \
     -type f \
     -name '*.js' \

@@ -14,16 +14,25 @@
 // with this program; if not, see <https://www.gnu.org/licenses/>.
 
 import { type ChildNames, Element, type Node, type RequireNames, tag } from "./element";
-import { type Result, Err, Ok } from "./result";
+import { Err, Ok, Result } from "./result";
+import { reply } from "./utils";
 import { Uuid } from "./uuid";
 
 /**
- * Form element creation
+ *
+ * Form element creation.
+ *
+ * This only creates the element of the form.
+ *
  */
 
-export type FormMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+/**  HTTP Method */
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export type FormElementSpecial =
+type Placement = "top" | "bottom";
+
+/**  Either give `id` or `placement` as "top" or "bottom" and `text` */
+export type Special =
   // If id is defined
   | {
       id: string;
@@ -33,16 +42,29 @@ export type FormElementSpecial =
   // If id is not defined
   | {
       id?: never;
-      placement?: "top" | "bottom";
+      placement?: Placement;
       text?: string;
     };
 
-export interface FormOption {
+/**
+ * Form element options:
+ *
+ * ```typescript
+ * interface FormFnOption {
+ *   scriptSrc: string,
+ *   href: string,
+ *   method: Method,
+ *   submit?: Special,
+ *   message?: Special,
+ * }
+ * ```
+ */
+export interface FormFnOption {
+  scriptSrc: string,
   href: string,
-  method: FormMethod,
-  script_src: string,
-  submit?: FormElementSpecial,
-  message?: FormElementSpecial,
+  method: Method,
+  submit?: Special,
+  message?: Special,
 }
 
 /**
@@ -50,7 +72,7 @@ export interface FormOption {
  * A script element is added for every form generated.
  */
 export function form<C extends Node[]>(
-  options: FormOption,
+  options: FormFnOption,
   ...children: C
 ): Element<"form", ChildNames<C>> {
   const idForm = Uuid.randomv4().toHex();
@@ -63,10 +85,10 @@ export function form<C extends Node[]>(
   });
 
   const place = (
-    placement: "top" | "bottom",
-    fallback: "top" | "bottom",
+    placement: Placement,
+    fallback: Placement,
     id: string,
-    special?: FormElementSpecial,
+    special?: Special,
   ) => {
     // A provided id means the caller renders that element.
     if (special?.id !== undefined) return;
@@ -84,7 +106,7 @@ export function form<C extends Node[]>(
   place("bottom", "top", idMessage, options.message);
 
   result.childrenAppend(tag("script", {
-    "src": options.script_src,
+    "src": options.scriptSrc,
     "data-form_id": idForm,
     "data-message_id": idMessage,
   }));
@@ -92,92 +114,167 @@ export function form<C extends Node[]>(
 }
 
 /**
- * One step of a field. Each step receives the previous step's value (the first
- * receives the raw string), so annotate the parameter. A step may return:
- * - `Result`: ok passes its value on (`null` keeps the current one); an error
- *   is returned as a `Response`.
- * - `true` or nothing: keeps the current value.
- * - `false`: fails the field.
- * - any other value: passed to the next step.
  *
- * Steps are synchronous.
+ * Define form creation.
+ *
+ * This creates the form element (render function) and the ability
+ * to parse the form object (parseBody or parseRequest function).
+ *
  */
-export type Step = (i: never) => unknown;
-/**  Collection of fields and their steps. */
-export type Fields = Record<string, readonly Step[]>;
 
-/** Error types a step's `Result` may carry. */
-export type StepError = string | Response;
+/**
+ * Function ran on incoming requests.
+ *
+ * Return types:
+ * - (i: T) -> true:               continue to next function using T
+ * - (i: T) -> false:              stop and return error response
+ * - (i: T) -> T:                  then use T for next
+ * - (i: T) -> O:                  then use O for next
+ * - (i: T) -> Result<T | O, E>:   if T, then use T for next; if O, then use O for next; if E, stop and return error response
+ * - (i: T) -> Response:           stop and return response
+ */
+type Step<Current, Return = unknown> =
+  (i: Current) => Return | Promise<Return>;
 
-/** Converts a step's error into the `Response` to return. */
-export function errorReply(error: StepError): Response {
-  return error instanceof Response ? error : new Response(error, { status: 400 });
-}
+type NextInput<Current, Return> =
+  Awaited<Return> extends Response ? never           // if response then never
+  : Awaited<Return> extends Result<infer T, any> ? T // if result then T
+  : Awaited<Return> extends boolean ? Current        // if boolean then Current
+  : Awaited<Return>;                                 // otherwise
 
-type KeepIfNull<T, Current> = T extends null | undefined ? Current : T;
+/**  Checks that each later step accepts the previous step’s output type. */
+type ValidTail<
+  Steps extends readonly Step<any, any>[], // Remaining steps to check
+  PreviousOutput, // Type of previous step
+> =
+  Steps extends readonly [
+    infer First, // Try to get the first remaining step
+    ...infer Rest // And all steps after it
+  ]
+    ? First extends Step<any, any> // Make sure First is a step
+      ? Rest extends readonly Step<any, any>[] // Make sure Rest is a list of steps
+        ? ([PreviousOutput] extends [Parameters<First>[0]] ? true : false) extends true // The prevous output must fit
+          ? readonly [
+            First, // keep this step in the resulting tuple
+            ...ValidTail<
+              Rest, // check the remaining steps
+              NextInput<
+                Parameters<First>[0], // current input type
+                ReturnType<First> // current steps return type
+              >
+            >
+          ]
+        : never // incompatible input/output
+      : never // rest isnt a step list
+    : never // first isnt a step
+  : readonly []; // no steps left, succeeded
 
-/** Value after a step that returned `R` while holding `Current`. */
-type Next<R, Current> =
-  [R] extends [Result<infer T, any>]
-    ? KeepIfNull<T, Current>
-    : R extends false ? never
-    : R extends true | void | null | undefined ? Current
-    : R;
+/**  Accepts the first step without restricting its input type, then checks the rest. */
+type ValidSteps<
+  Steps extends readonly [Step<any, any>, ...Step<any, any>[]],
+> =
+  Steps extends readonly [infer First, ...infer Rest] // split first step from the rest
+    ? First extends Step<any, any> // ensure it is a step
+      ? Rest extends readonly Step<any, any>[] // ensure the rest are steps
+        ? readonly [
+            First, // keep the first step as is
+            ...ValidTail<
+              Rest, // validate steps after the first
+              NextInput<
+                Parameters<First>[0], // first steps input
+                ReturnType<First> // first steps return
+              >
+            >
+          ]
+        : never // invalid rest
+      : never // invalid first step
+    : never; // empty list
 
-/** Final value of a field: folds `Next` over its steps. */
-type Output<S, Current = string> =
-  S extends readonly [] ? Current
-  : S extends readonly [(i: never) => infer R, ...infer Rest] ? Output<Rest, Next<R, Current>>
-  : unknown;
-
-/** What a step may return: no promises, and only convertible error types. */
-type Allowed<R> =
-  [Extract<R, PromiseLike<unknown>>] extends [never]
-    ? [R] extends [Result<any, infer E>]
-      ? [E] extends [StepError] ? unknown : Result<unknown, StepError>
-      : unknown
-    : { stepsMustBeSynchronous: true };
-
-/** The signature each step must have for the chain to type-check. */
-type Chain<S, Current = string, Done extends unknown[] = []> =
-  S extends readonly [] ? Done
-  : S extends readonly [(i: never) => infer R, ...infer Rest]
-    ? Chain<Rest, Next<R, Current>, [...Done, (i: Current) => Allowed<R>]>
-    : { stepsMustBeATuple: true };
+type Steps = readonly [Step<any, any>, ...Step<any, any>[]];
+type Fields = Record<string, Steps>;
 
 /**  Optional fields are declared with a "?" suffix on the key: "username?": ... */
-type OptionalKeys<F> = { [K in keyof F]: K extends `${string}?` ? K : never }[keyof F];
+type OptionalKeys<F> = {
+  [K in keyof F]: K extends `${string}?` ? K : never
+}[keyof F];
+
 /**  Required fields are everything thats not optional. */
 type RequiredKeys<F> = Exclude<keyof F, OptionalKeys<F>>;
+
 /**  Remove the optional question mark. */
 type StripQ<K> = K extends `${infer N}?` ? N : K;
+
+type Last<T extends readonly unknown[]> =
+  T extends readonly [...unknown[], infer L] ? L : never;
+
+type Output<S extends readonly [Step<any, any>, ...Step<any, any>[]]> =
+  Last<S> extends Step<infer I, infer R>
+    ? NextInput<I, R>
+    : never;
+
 /**  Combines required and optional fields, typed by each field's last step. */
-export type FormValue<F> =
+export type FormValue<F extends Fields> =
   { [K in RequiredKeys<F> & string]: Output<F[K]> } &
   { [K in OptionalKeys<F> & string as StripQ<K> & string]?: Output<F[K]> };
 
-/**  Input names a rendered form must contain. */
-type FieldName<F> = StripQ<keyof F & string>;
-
-export interface FormResult<F extends Fields> {
+/**
+ * ```typescript
+ * interface DefineFormOptions<F extends Fields> {
+ *   href: string;
+ *   method: Method;
+ *   fields: F & { [K in keyof F]: Readonly<Chain<F[K]>> };
+ * }
+ * ```
+ */
+export interface DefineFormOptions<F extends Fields> {
 	href: string;
-	method: FormMethod;
-	fields: F,
-
-	/** Frontend: HTML form for this operation. Every field needs an input. */
-	render<C extends Node[]>(
-		script_src: string,
-		overrides: { href?: string; method?: FormMethod },
-		...children: C & RequireNames<FieldName<F>, C>
-	): Element<"form", ChildNames<C>>;
-	/** Backend: validate an already-parsed body. */
-	parseBody(body: unknown): Result<FormValue<F>, Response>;
-	/** Backend: read JSON from the request, then validate. */
-	parseRequest(req: Request): Promise<Result<FormValue<F>, Response>>;
+	method: Method;
+	fields: F;
 }
 
-function isResult(value: unknown): value is Result<unknown, StepError> {
-  return typeof value === "object" && value !== null && "d" in value && "mapErr" in value;
+/**
+ * ```typescript
+ * interface RendererOptions {
+ *   href?: string;
+ *   method?: Method;
+ * }
+ * ```
+ */
+export interface RendererOptions {
+	href?: string;
+	method?: Method;
+}
+
+/**
+ * ```typescript
+ * interface FormResult<F extends Fields> {
+ *	 href: string;
+ *	 method: Method;
+ *   fields: F;
+ *   render<C extends Node[]>(
+ *      options: DefineFormOptions<F>,
+ *      ...children: C
+ *   ): Element<"form", ChildNames<C>>;
+ *   parseBody(body: unknown): Result<FormValue<F>, Response>;
+ *   parseRequest(req: Request): Promise<Result<FormValue<F>, Response>>;
+ * }
+ * ```
+ */
+export interface FormResult<F extends Fields> {
+	href: string;
+	method: Method;
+  fields: F;
+
+	/**  Frontend: HTML form for this operation. Every field needs an input. */
+  render<C extends Node[]>(
+    scriptSrc: string,
+    overrides?: RendererOptions,
+    ...children: C
+  ): Element<"form", ChildNames<C>>;
+	/**  Backend: validate an already-parsed body. */
+	parseBody(body: unknown): Result<FormValue<F>, Response>;
+	/**  Backend: read JSON from the request, then validate. */
+	parseRequest(req: Request): Promise<Result<FormValue<F>, Response>>;
 }
 
 /**
@@ -185,6 +282,7 @@ function isResult(value: unknown): value is Result<unknown, StepError> {
  *
  * ```typescript
  * const loginForm = defineForm({
+ *   scriptSrc: "/static/login.js",
  *   href: "/api/login",
  *   method: "POST",
  *   fields: {
@@ -204,41 +302,36 @@ function isResult(value: unknown): value is Result<unknown, StepError> {
  * loginForm.parseBody({ id: "...", password: "hunter2" });
  * ```
  */
-export function defineForm<const F extends Fields>(def: {
-	href: string;
-	method: FormMethod;
-	fields: F & { [K in keyof F]: Readonly<Chain<F[K]>> };
-}): FormResult<F> {
-	const { href, method } = def;
-	const fields: F = def.fields;
-
-  const specs = Object.entries(fields as Fields).map(([key, steps]) => {
+export function defineForm<const F extends Fields>(
+  options: DefineFormOptions<F>,
+): FormResult<F> {
+  const specs = Object.entries(options.fields).map(([key, steps]) => {
     const optional = key.endsWith("?");
     return { name: optional ? key.slice(0, -1) : key, optional, steps };
   });
 
 	/** Frontend: Render a form using form() */
   function render<C extends Node[]>(
-    script_src: string,
-    overrides: { href?: string; method?: FormMethod },
-    ...children: C & RequireNames<FieldName<F>, C>
+    scriptSrc: string,
+    overrides?: RendererOptions,
+    ...children: C
   ): Element<"form", ChildNames<C>> {
     return form({
-      href: overrides.href ?? href,
-      method: overrides.method ?? method,
-      script_src,
-    }, ...(children as C));
+      scriptSrc,
+      href: overrides?.href ?? options.href,
+      method: overrides?.method ?? options.method,
+    }, ...children);
   }
 
 	/** Backend: Validate an already-parsed body */
-	function parseBody(body: unknown): Result<FormValue<F>, Response> {
+	function parseBody(body: unknown): Result<FormValue<F>> {
     if (typeof body !== "object" || body === null || Array.isArray(body)) {
-      return Err(errorReply("Body must be an object"));
+      return Err("Body must be an object");
     }
     const data = body as Record<string, unknown>;
 
     // Report every missing or non-string field before running any step.
-    const present: { name: string; raw: string; steps: readonly Step[] }[] = [];
+    const present: { name: string; raw: string; steps: Fields }[] = [];
     const errors: string[] = [];
     for (const { name, optional, steps } of specs) {
       const raw = data[name];
@@ -250,7 +343,7 @@ export function defineForm<const F extends Fields>(def: {
         present.push({ name, raw, steps });
       }
     }
-    if (errors.length) return Err(errorReply(errors.join(" ")));
+    if (errors.length) return Err(errors.join(" "));
 
     // The first failing step decides the response.
     const value: Record<string, unknown> = {};
@@ -258,13 +351,13 @@ export function defineForm<const F extends Fields>(def: {
       let current: unknown = raw;
       for (const [k, step] of steps.entries()) {
         const out = (step as (i: unknown) => unknown)(current);
-        if (isResult(out)) {
+        if (out instanceof Result) {
           if (!out.d.ok) {
-            return out.mapErr(errorReply) as unknown as Result<FormValue<F>, Response>;
+            return out as unknown as Result<FormValue<F>>;
           }
           current = out.d.value ?? current;
         } else if (out === false) {
-          return Err(errorReply(`${name} validation failed at step ${k + 1}`));
+          return Err(`${name} validation failed at step ${k + 1}`);
         } else if (out !== true) {
           current = out ?? current;
         }
@@ -281,15 +374,15 @@ export function defineForm<const F extends Fields>(def: {
 		try {
 			body = await req.json();
 		} catch {
-			return Err(errorReply("Invalid JSON"));
+			return Err(reply("Invalid JSON", 400));
 		}
-		return parseBody(body);
+		return parseBody(body).mapErr(f => reply(f, 400));
   };
 
   return {
-    href,
-    method,
-    fields,
+    href: options.href,
+    method: options.method,
+    fields: options.fields,
     render,
     parseBody,
     parseRequest,

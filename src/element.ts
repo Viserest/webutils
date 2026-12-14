@@ -19,13 +19,13 @@ export type Node = Element | string | number;
 
 declare const NAMES: unique symbol;
 
-/** Tags whose `name` attribute counts as a form input. */
+/**  Tags that count as a form input. */
 export type Control = "input" | "select" | "textarea" | "button";
 
-/** A plain `string` is unknown at compile time, so it satisfies nothing. */
+/**  A plain `string` is unknown at compile time, so it satisfies nothing. */
 type Literal<N> = string extends N ? never : N;
 
-/** Input name an element gets from its own attributes. */
+/**  Input name from its own attributes. */
 export type AttributeName<Tag extends string, A> =
 	Tag extends Control
 		? A extends { readonly name: infer N extends string } ? Literal<N> : never
@@ -44,14 +44,17 @@ export type ChildNames<C extends readonly unknown[], Found = never> =
 			? ChildNames<Rest, Found | NodeName<Last>>
 			: Found & string;
 
-/** Intersect with a `children` parameter to demand input names. */
+/**  Intersect with a `children` parameter to demand input names. */
 export type RequireNames<Required extends string, C extends readonly unknown[]> =
 	[Exclude<Required, ChildNames<C>>] extends [never]
 		? unknown
 		: { missingInputNames: Exclude<Required, ChildNames<C>> };
 
-export class Element<Tag extends string = string, Names extends string = string> {
-	/** Type only: input names at or below this element. Emits no JavaScript. */
+export class Element<
+  Tag extends string = string,
+  Names extends string = string,
+> {
+	/**  Type only: input names at or below this element. Emits no JavaScript. */
 	declare readonly [NAMES]?: Names;
 
 	public readonly name: Tag;
@@ -86,7 +89,7 @@ export class Element<Tag extends string = string, Names extends string = string>
 		return this as Element<Tag, any>;
 	}
 
-	/**  Append to children */
+	/**  Append to children. */
 	public childrenAppend<C extends Node[]>(
 		...children: C
 	): Element<Tag, Literal<Names> | ChildNames<C>> {
@@ -94,7 +97,7 @@ export class Element<Tag extends string = string, Names extends string = string>
 		return this as Element<Tag, any>;
 	}
 
-	/**  Query for a certain tag */
+	/**  Query for a certain tag. */
 	public queryAll(name: string): Element[] {
 		const found: Element[] = [];
 		for (const child of this.children) {
@@ -110,7 +113,7 @@ export class Element<Tag extends string = string, Names extends string = string>
 		return found;
   }
 
-  /**  Get as string */
+  /**  Get as string. */
 	public toString(): string {
 		const attributes = Object.entries(this.attributes)
 			.map(([key, value]) => ` ${key}="${escape(value)}"`)

@@ -156,14 +156,6 @@ type HandlerResult<T extends TableWithId, O extends RouteOptions<T>> = {
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-/** The `:id` route parameter as stored in the id column, or a 400 Response. */
-function parseId(raw: string | undefined) {
-	if (!raw) return reply("Missing required field, id", 400);
-	const parsed = Uuid.fromString(raw);
-	if (!parsed.d.ok) return reply("Invalid id", 400);
-	return parsed.d.value.toBytes();
-}
-
 /**
  *
  * One line per project:
